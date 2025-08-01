@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureBank - Modern Banking Solutions</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+
+    
+    <!-- Babel for JSX transformation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Axios for HTTP requests -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* Enhanced custom styles for modern banking UI */
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
+        }
+        
+        .gradient-secondary {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-success:hover {
+            background: linear-gradient(135deg, #047857 0%, #059669 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.4);
+        }
+        
+        .input-focus:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            outline: none;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        
+        .pulse-slow {
+            animation: pulse 3s infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border: 1px solid #0ea5e9;
+        }
+        
+        .number-highlight {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, createContext, useContext } = React;
+        
+        // Simple hash-based router implementation
+        const useHashRouter = () => {
+            const [currentPath, setCurrentPath] = useState(window.location.hash.slice(1) || '/');
+            
+            useEffect(() => {
+                const handleHashChange = () => {
+                    setCurrentPath(window.location.hash.slice(1) || '/');
+                };
+                
+                window.addEventListener('hashchange', handleHashChange);
+                return () => window.removeEventListener('hashchange', handleHashChange);
+            }, []);
+            
+            const navigate = (path) => {
+                window.location.hash = path;
+            };
+            
+            return { currentPath, navigate };
+        };
+        
+        // Simple Link component
+        const Link = ({ to, children, className, ...props }) => {
+            return (
+                <a 
+                    href={`#${to}`} 
+                    className={className}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        window.location.hash = to;
+                    }}
+                    {...props}
+                >
+                    {children}
+                </a>
+            );
+        };
+        
+        // Simple Navigate component
+        const Navigate = ({ to }) => {
+            useEffect(() => {
+                window.location.hash = to;
+            }, [to]);
+            return null;
+        };
+
+        // API Base URL
+        const API_BASE_URL = 'http://localhost:8080';
+
+        // Authentication Context
+        const AuthContext = createContext();
+
+        // Auth Provider Component
+        const AuthProvider = ({ children }) => {
+            const [user, setUser] = useState(null);
+            const [token, setToken] = useState(localStorage.getItem('token'));
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                if (token) {
+                    // Verify token validity
+                    const userData = localStorage.getItem('user');
+                    if (userData) {
+                        setUser(JSON.parse(userData));
+                    }
+                }
+                setLoading(false);
+            }, [token]);
+
+            const login = (authData) => {
+                setToken(authData.token);
+                setUser({ email: authData.email, name: authData.name });
+                localStorage.setItem('token', authData.token);
+                localStorage.setItem('user', JSON.stringify({ email: authData.email, name: authData.name }));
+            };
+
+            const logout = () => {
+                setToken(null);
+                setUser(null);
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            };
+
+            const value = {
+                user,
+                token,
+                login,
+                logout,
+                isAuthenticated: !!token,
+                loading
+            };
+
+            return (
+                <AuthContext.Provider value={value}>
+                    {children}
+                </AuthContext.Provider>
+            );
+        };
+
+        // Hook to use auth context
+        const useAuth = () => {
+            const context = useContext(AuthContext);
+            if (!context) {
+                throw new Error('useAuth must be used within AuthProvider');
+            }
+            return context;
+        };
+
+        // Protected Route Component
+        const ProtectedRoute = ({ children }) => {
+            const { isAuthenticated, loading } = useAuth();
+            
+            if (loading) {
+                return (
+                    <div className="flex justify-center items-center min-h-screen">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                    </div>
+                );
+            }
+            
+            return isAuthenticated ? children : <Navigate to="/login" />;
+        };
+
+        // Navigation Component
+        const Navbar = () => {
+            const { user, logout, isAuthenticated } = useAuth();
+            const { navigate } = useHashRouter();
+
+            const handleLogout = async () => {
+                try {
+                    await axios.post(`${API_BASE_URL}/logout`, {}, {
+                        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+                    });
+                } catch (error) {
+                    console.error('Logout error:', error);
+                } finally {
+                    logout();
+                    navigate('/login');
+                }
+            };
+
+            return (
+                <nav className="gradient-bg shadow-lg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between h-16">
+                            <div className="flex items-center">
+                                <Link to="/" className="text-white text-xl font-bold">
+                                    🏦 Banking App
+                                </Link>
+                            </div>
+                            
+                            <div className="flex items-center space-x-4">
+                                <Link to="/calculator" className="text-white hover:text-blue-200 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                    Calculator
+                                </Link>
+                                
+                                {isAuthenticated ? (
+                                    <>
+                                        <Link to="/test" className="text-white hover:text-blue-200 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                            Test
+                                        </Link>
+                                        <span className="text-white text-sm">
+                                            Welcome, {user?.name}
+                                        </span>
+                                        <button
+                                            onClick={handleLogout}
+                                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                                        >
+                                            Logout
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Link to="/login" className="text-white hover:text-blue-200 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                            Login
+                                        </Link>
+                                        <Link to="/signup" className="bg-white text-blue-600 hover:bg-blue-50 px-4 py-2 rounded-md text-sm font-medium transition-colors">
+                                            Sign Up
+                                        </Link>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+
+        // Login Component
+        const Login = () => {
+            const [formData, setFormData] = useState({ email: '', password: '' });
+            const [errors, setErrors] = useState({});
+            const [loading, setLoading] = useState(false);
+            const { login, isAuthenticated } = useAuth();
+            const { navigate } = useHashRouter();
+
+            useEffect(() => {
+                if (isAuthenticated) {
+                    navigate('/test');
+                }
+            }, [isAuthenticated]);
+
+            const handleChange = (e) => {
+                setFormData({ ...formData, [e.target.name]: e.target.value });
+                if (errors[e.target.name]) {
+                    setErrors({ ...errors, [e.target.name]: '' });
+                }
+            };
+
+            const validateForm = () => {
+                const newErrors = {};
+                
+                if (!formData.email) {
+                    newErrors.email = 'Email is required';
+                } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+                    newErrors.email = 'Email is invalid';
+                }
+                
+                if (!formData.password) {
+                    newErrors.password = 'Password is required';
+                }
+                
+                return newErrors;
+            };
+
+            const handleSubmit = async () => {
+                const newErrors = validateForm();
+                if (Object.keys(newErrors).length > 0) {
+                    setErrors(newErrors);
+                    return;
+                }
+
+                setLoading(true);
+                try {
+                    const response = await axios.post(`${API_BASE_URL}/login`, formData);
+                    login(response.data);
+                    navigate('/test');
+                } catch (error) {
+                    setErrors({ 
+                        general: error.response?.data?.message || 'Login failed. Please try again.' 
+                    });
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-md w-full space-y-8">
+                        <div className="fade-in">
+                            <div className="text-center">
+                                <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
+                                    Sign in to your account
+                                </h2>
+                                <p className="mt-2 text-sm text-gray-600">
+                                    Or{' '}
+                                    <Link to="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+                                        create a new account
+                                    </Link>
+                                </p>
+                            </div>
+                            
+                            <div className="mt-8 bg-white py-8 px-6 shadow-lg rounded-lg card-shadow">
+                                {errors.general && (
+                                    <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
+                                        {errors.general}
+                                    </div>
+                                )}
+                                
+                                <div className="space-y-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Email address
+                                        </label>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            value={formData.email}
+                                            onChange={handleChange}
+                                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 input-focus focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            placeholder="Enter your email"
+                                        />
+                                        {errors.email && (
+                                            <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+                                        )}
+                                    </div>
+                                    
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Password
+                                        </label>
+                                        <input
+                                            type="password"
+                                            name="password"
+                                            value={formData.password}
+                                            onChange={handleChange}
+                                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 input-focus focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            placeholder="Enter your password"
+                                        />
+                                        {errors.password && (
+                                            <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                                        )}
+                                    </div>
+                                    
+                                    <button
+                                        onClick={handleSubmit}
+                                        disabled={loading}
+                                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white btn-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                                    >
+                                        {loading ? 'Signing in...' : 'Sign in'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Signup Component
+        const Signup = () => {
+            const [formData, setFormData] = useState({ name: '', email: '', password: '' });
+            const [errors, setErrors] = useState({});
+            const [loading, setLoading] = useState(false);
+            const [success, setSuccess] = useState(false);
+            const { navigate } = useHashRouter();
+
+            const handleChange = (e) => {
+                setFormData({ ...formData, [e.target.name]: e.target.value });
+                if (errors[e.target.name]) {
+                    setErrors({ ...errors, [e.target.name]: '' });
+                }
+            };
+
+            const validateForm = () => {
+                const newErrors = {};
+                
+                if (!formData.name) {
+                    newErrors.name = 'Name is required';
+                } else if (formData.name.length < 2) {
+                    newErrors.name = 'Name must be at least 2 characters';
+                }
+                
+                if (!formData.email) {
+                    newErrors.email = 'Email is required';
+                } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+                    newErrors.email = 'Email is invalid';
+                }
+                
+                if (!formData.password) {
+                    newErrors.password = 'Password is required';
+                } else if (formData.password.length < 6) {
+                    newErrors.password = 'Password must be at least 6 characters';
+                }
+                
+                return newErrors;
+            };
+
+            const handleSubmit = async () => {
+                const newErrors = validateForm();
+                if (Object.keys(newErrors).length > 0) {
+                    setErrors(newErrors);
+                    return;
+                }
+
+                setLoading(true);
+                try {
+                    await axios.post(`${API_BASE_URL}/signup`, formData);
+                    setSuccess(true);
+                    setTimeout(() => navigate('/login'), 2000);
+                } catch (error) {
+                    setErrors({ 
+                        general: error.response?.data?.message || 'Signup failed. Please try again.' 
+                    });
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            if (success) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center">
+                        <div className="text-center fade-in">
+                            <div className="bg-green-50 border border-green-200 text-green-600 px-6 py-4 rounded-lg">
+                                <h3 className="text-lg font-medium">Account created successfully!</h3>
+                                <p className="mt-2">Redirecting to login page...</p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-md w-full space-y-8">
+                        <div className="fade-in">
+                            <div className="text-center">
+                                <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
+                                    Create your account
+                                </h2>
+                                <p className="mt-2 text-sm text-gray-600">
+                                    Or{' '}
+                                    <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
+                                        sign in to your existing account
+                                    </Link>
+                                </p>
+                            </div>
+                            
+                            <div className="mt-8 bg-white py-8 px-6 shadow-lg rounded-lg card-shadow">
+                                {errors.general && (
+                                    <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
+                                        {errors.general}
+                                    </div>
+                                )}
+                                
+                                <div className="space-y-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Full Name
+                                        </label>
+                                        <input
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleChange}
+                                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 input-focus focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            placeholder="Enter your full name"
+                                        />
+                                        {errors.name && (
+                                            <p className="mt-1 text-sm text-red-600">{errors.name}</p>
+                                        )}
+                                    </div>
+                                    
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Email address
+                                        </label>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            value={formData.email}
+                                            onChange={handleChange}
+                                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 input-focus focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            placeholder="Enter your email"
+                                        />
+                                        {errors.email && (
+                                            <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+                                        )}
+                                    </div>
+                                    
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Password
+                                        </label>
+                                        <input
+                                            type="password"
+                                            name="password"
+                                            value={formData.password}
+                                            onChange={handleChange}
+                                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 input-focus focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            placeholder="Enter your password"
+                                        />
+                                        {errors.password && (
+                                            <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                                        )}
+                                    </div>
+                                    
+                                    <button
+                                        onClick={handleSubmit}
+                                        disabled={loading}
+                                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white btn-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                                    >
+                                        {loading ? 'Creating account...' : 'Create account'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Fixed Deposit Calculator Component
+        const Calculator = () => {
+            const [formData, setFormData] = useState({
+                principal: '',
+                interestRate: '',
+                timeInMonths: '',
+                compoundingFrequency: 'QUARTERLY'
+            });
+            const [result, setResult] = useState(null);
+            const [loading, setLoading] = useState(false);
+            const [errors, setErrors] = useState({});
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData({ ...formData, [name]: value });
+                if (errors[name]) {
+                    setErrors({ ...errors, [name]: '' });
+                }
+            };
+
+            const validateForm = () => {
+                const newErrors = {};
+                
+                if (!formData.principal || formData.principal < 1000) {
+                    newErrors.principal = 'Principal amount must be at least ₹1,000';
+                }
+                
+                if (!formData.interestRate || formData.interestRate < 0.1 || formData.interestRate > 50) {
+                    newErrors.interestRate = 'Interest rate must be between 0.1% and 50%';
+                }
+                
+                if (!formData.timeInMonths || formData.timeInMonths < 1 || formData.timeInMonths > 120) {
+                    newErrors.timeInMonths = 'Time period must be between 1 and 120 months';
+                }
+                
+                return newErrors;
+            };
+
+            const handleCalculate = async () => {
+                const newErrors = validateForm();
+                if (Object.keys(newErrors).length > 0) {
+                    setErrors(newErrors);
+                    return;
+                }
+
+                setLoading(true);
+                try {
+                    const response = await axios.post(`${API_BASE_URL}/api/calculate-fd`, {
+                        principal: parseFloat(formData.principal),
+                        interestRate: parseFloat(formData.interestRate),
+                        timeInMonths: parseInt(formData.timeInMonths),
+                        compoundingFrequency: formData.compoundingFrequency
+                    });
+                    setResult(response.data);
+                } catch (error) {
+                    setErrors({ 
+                        general: error.response?.data?.message || 'Calculation failed. Please try again.' 
+                    });
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleReset = () => {
+                setFormData({
+                    principal: '',
+                    interestRate: '',
+                    timeInMonths: '',
+                    compoundingFrequency: 'QUARTERLY'
+                });
+                setResult(null);
+                setErrors({});
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12 fade-in">
+                            <h1 className="text-5xl font-bold text-gray-900 mb-4">
+                                🏦 Fixed Deposit Calculator
+                            </h1>
+                            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                                Calculate your fixed deposit returns with compound interest. 
+                                Plan your investments and see how your money grows over time.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            {/* Calculator Form */}
+                            <div className="bg-white rounded-2xl shadow-2xl card-shadow p-8 slide-up">
+                                <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                                    <span className="text-3xl mr-3">🧮</span>
+                                    Investment Details
+                                </h2>
+
+                                {errors.general && (
+                                    <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
+                                        {errors.general}
+                                    </div>
+                                )}
+
+                                <div className="space-y-6">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                            Principal Amount (₹)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            name="principal"
+                                            value={formData.principal}
+                                            onChange={handleChange}
+                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm input-focus text-lg"
+                                            placeholder="Enter amount (min ₹1,000)"
+                                            min="1000"
+                                        />
+                                        {errors.principal && (
+                                            <p className="mt-2 text-sm text-red-600">{errors.principal}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                            Annual Interest Rate (%)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            name="interestRate"
+                                            value={formData.interestRate}
+                                            onChange={handleChange}
+                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm input-focus text-lg"
+                                            placeholder="Enter rate (e.g., 7.5)"
+                                            min="0.1"
+                                            max="50"
+                                            step="0.1"
+                                        />
+                                        {errors.interestRate && (
+                                            <p className="mt-2 text-sm text-red-600">{errors.interestRate}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                            Time Period (Months)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            name="timeInMonths"
+                                            value={formData.timeInMonths}
+                                            onChange={handleChange}
+                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm input-focus text-lg"
+                                            placeholder="Enter months (1-120)"
+                                            min="1"
+                                            max="120"
+                                        />
+                                        {errors.timeInMonths && (
+                                            <p className="mt-2 text-sm text-red-600">{errors.timeInMonths}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                            Compounding Frequency
+                                        </label>
+                                        <select
+                                            name="compoundingFrequency"
+                                            value={formData.compoundingFrequency}
+                                            onChange={handleChange}
+                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm input-focus text-lg"
+                                        >
+                                            <option value="MONTHLY">Monthly</option>
+                                            <option value="QUARTERLY">Quarterly</option>
+                                            <option value="HALF_YEARLY">Half Yearly</option>
+                                            <option value="YEARLY">Yearly</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="flex space-x-4 pt-4">
+                                        <button
+                                            onClick={handleCalculate}
+                                            disabled={loading}
+                                            className="flex-1 py-3 px-6 btn-primary text-white font-semibold rounded-lg disabled:opacity-50 text-lg"
+                                        >
+                                            {loading ? (
+                                                <span className="flex items-center justify-center">
+                                                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                    </svg>
+                                                    Calculating...
+                                                </span>
+                                            ) : (
+                                                '💰 Calculate Returns'
+                                            )}
+                                        </button>
+                                        <button
+                                            onClick={handleReset}
+                                            className="px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white font-semibold rounded-lg transition-colors text-lg"
+                                        >
+                                            🔄 Reset
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Results Display */}
+                            <div className="space-y-6">
+                                {result ? (
+                                    <div className="bg-white rounded-2xl shadow-2xl card-shadow p-8 slide-up result-card">
+                                        <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                                            <span className="text-3xl mr-3">📊</span>
+                                            Investment Results
+                                        </h2>
+                                        
+                                        <div className="space-y-4">
+                                            <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-4 rounded-lg border border-green-200">
+                                                <div className="text-sm text-green-600 font-medium">Maturity Amount</div>
+                                                <div className="text-3xl font-bold text-green-700">
+                                                    ₹{result.maturityAmount?.toLocaleString('en-IN')}
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                                    <div className="text-sm text-blue-600 font-medium">Principal</div>
+                                                    <div className="text-xl font-bold text-blue-700">
+                                                        ₹{result.principal?.toLocaleString('en-IN')}
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                                                    <div className="text-sm text-purple-600 font-medium">Total Interest</div>
+                                                    <div className="text-xl font-bold text-purple-700">
+                                                        ₹{result.totalInterest?.toLocaleString('en-IN')}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                                                <div className="text-sm text-yellow-600 font-medium">Monthly Interest</div>
+                                                <div className="text-lg font-bold text-yellow-700">
+                                                    ₹{result.monthlyInterest?.toLocaleString('en-IN')}
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                                <div className="text-sm text-gray-600 font-medium mb-2">Investment Summary</div>
+                                                <div className="text-xs text-gray-700 whitespace-pre-line">
+                                                    {result.calculationBreakdown}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="bg-white rounded-2xl shadow-2xl card-shadow p-8 text-center">
+                                        <div className="text-6xl mb-4">📈</div>
+                                        <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                                            Ready to Calculate?
+                                        </h3>
+                                        <p className="text-gray-500">
+                                            Enter your investment details and click calculate to see your returns.
+                                        </p>
+                                    </div>
+                                )}
+                                
+                                {/* Quick Tips */}
+                                <div className="bg-white rounded-2xl shadow-lg card-shadow p-6">
+                                    <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                        <span className="text-2xl mr-2">💡</span>
+                                        Investment Tips
+                                    </h3>
+                                    <ul className="space-y-2 text-sm text-gray-600">
+                                        <li className="flex items-start">
+                                            <span className="text-green-500 mr-2">✓</span>
+                                            Higher compounding frequency increases returns
+                                        </li>
+                                        <li className="flex items-start">
+                                            <span className="text-green-500 mr-2">✓</span>
+                                            Longer investment periods benefit from compound interest
+                                        </li>
+                                        <li className="flex items-start">
+                                            <span className="text-green-500 mr-2">✓</span>
+                                            Compare different scenarios to optimize returns
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Test Component
+        const Test = () => {
+            const { user } = useAuth();
+            
+            return (
+                <div className="min-h-screen bg-gray-50 py-12">
+                    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center fade-in">
+                            <div className="bg-white rounded-lg shadow-lg card-shadow p-8">
+                                <h1 className="text-4xl font-bold text-gray-900 mb-4">Test Page</h1>
+                                <p className="text-lg text-gray-600 mb-8">
+                                    This is a protected page accessible only to authenticated users.
+                                </p>
+                                <div className="bg-green-50 border border-green-200 rounded-lg p-6">
+                                    <div className="flex items-center justify-center">
+                                        <div className="text-6xl text-green-600 mr-4">🔒</div>
+                                        <div className="text-left">
+                                            <h3 className="text-xl font-semibold text-green-900">
+                                                Welcome, {user?.name}!
+                                            </h3>
+                                            <p className="text-green-700 mt-2">
+                                                You have successfully accessed the protected test page.
+                                            </p>
+                                            <p className="text-sm text-green-600 mt-1">
+                                                Email: {user?.email}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Home Component
+        const Home = () => {
+            const { isAuthenticated } = useAuth();
+            
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    <div className="gradient-bg">
+                        <div className="max-w-7xl mx-auto py-16 px-4 sm:px-6 lg:px-8">
+                            <div className="text-center fade-in">
+                                <h1 className="text-4xl font-extrabold text-white sm:text-5xl md:text-6xl">
+                                    Welcome to Banking App
+                                </h1>
+                                <p className="mt-3 max-w-md mx-auto text-base text-blue-200 sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
+                                    Your secure and modern banking solution with advanced features and user-friendly interface.
+                                </p>
+                                <div className="mt-5 max-w-md mx-auto sm:flex sm:justify-center md:mt-8">
+                                    {!isAuthenticated ? (
+                                        <>
+                                            <div className="rounded-md shadow">
+                                                <Link to="/signup" className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-blue-600 bg-white hover:bg-gray-50 md:py-4 md:text-lg md:px-10 transition-colors">
+                                                    Get Started
+                                                </Link>
+                                            </div>
+                                            <div className="mt-3 rounded-md shadow sm:mt-0 sm:ml-3">
+                                                <Link to="/login" className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 md:py-4 md:text-lg md:px-10 transition-colors">
+                                                    Sign In
+                                                </Link>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="rounded-md shadow">
+                                            <Link to="/test" className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-blue-600 bg-white hover:bg-gray-50 md:py-4 md:text-lg md:px-10 transition-colors">
+                                                Go to Dashboard
+                                            </Link>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="py-16">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="text-center">
+                                <h2 className="text-3xl font-extrabold text-gray-900">
+                                    Features
+                                </h2>
+                                <p className="mt-4 text-lg text-gray-600">
+                                    Explore our banking application features
+                                </p>
+                            </div>
+                            
+                            <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                                <div className="bg-white rounded-lg shadow-lg card-shadow p-6 fade-in">
+                                    <div className="text-center">
+                                        <div className="text-4xl mb-4">🔐</div>
+                                        <h3 className="text-lg font-medium text-gray-900">Secure Authentication</h3>
+                                        <p className="mt-2 text-gray-600">
+                                            JWT-based authentication with BCrypt password hashing
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-white rounded-lg shadow-lg card-shadow p-6 fade-in">
+                                    <div className="text-center">
+                                        <div className="text-4xl mb-4">🧮</div>
+                                        <h3 className="text-lg font-medium text-gray-900">Calculator</h3>
+                                        <p className="mt-2 text-gray-600">
+                                            Public calculator page for financial calculations
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-white rounded-lg shadow-lg card-shadow p-6 fade-in">
+                                    <div className="text-center">
+                                        <div className="text-4xl mb-4">📱</div>
+                                        <h3 className="text-lg font-medium text-gray-900">Responsive Design</h3>
+                                        <p className="mt-2 text-gray-600">
+                                            Modern UI with Tailwind CSS, mobile-friendly design
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Error Boundary Component
+        class ErrorBoundary extends React.Component {
+            constructor(props) {
+                super(props);
+                this.state = { hasError: false, error: null };
+            }
+
+            static getDerivedStateFromError(error) {
+                return { hasError: true, error };
+            }
+
+            componentDidCatch(error, errorInfo) {
+                console.error('React Error Boundary caught an error:', error, errorInfo);
+            }
+
+            render() {
+                if (this.state.hasError) {
+                    return (
+                        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+                            <div className="text-center p-8">
+                                <h1 className="text-2xl font-bold text-red-600 mb-4">Something went wrong</h1>
+                                <p className="text-gray-600 mb-4">Please refresh the page to try again.</p>
+                                <button 
+                                    onClick={() => window.location.reload()} 
+                                    className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                                >
+                                    Refresh Page
+                                </button>
+                            </div>
+                        </div>
+                    );
+                }
+                return this.props.children;
+            }
+        }
+
+        // Main App Component
+        const App = () => {
+            const { currentPath } = useHashRouter();
+            
+            const renderPage = () => {
+                switch (currentPath) {
+                    case '/':
+                        return <Home />;
+                    case '/login':
+                        return <Login />;
+                    case '/signup':
+                        return <Signup />;
+                    case '/calculator':
+                        return <Calculator />;
+                    case '/test':
+                        return (
+                            <ProtectedRoute>
+                                <Test />
+                            </ProtectedRoute>
+                        );
+                    default:
+                        return <Home />;
+                }
+            };
+            
+            return (
+                <ErrorBoundary>
+                    <AuthProvider>
+                        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+                            <Navbar />
+                            <main className="container mx-auto px-4 py-8">
+                                {renderPage()}
+                            </main>
+                        </div>
+                    </AuthProvider>
+                </ErrorBoundary>
+            );
+        };
+
+        // Render the app using React 18 createRoot
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
